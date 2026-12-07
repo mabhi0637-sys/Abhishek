@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABHISHEK MISHRA [ADMIN] — GLOBAL FLIGHT RADAR</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="animations.css" />
+</head>
+<body>
+  <div id="lockScreen">
+    <div class="lock-card" id="lockCard">
+      <div class="admin-hero">ABHISHEK MISHRA</div>
+      <div class="admin-tag">ADMIN TERMINAL</div>
+      <div class="type-box"><span id="typeText"></span><span class="cursor"></span></div>
+      <div class="pass-row">
+        <input type="password" id="passInput" class="pass-input" placeholder="Enter access password..." autocomplete="off" />
+        <button type="button" class="unlock-btn" id="unlockBtn">Unlock</button>
+      </div>
+      <div class="err-msg" id="errMsg"></div>
+    </div>
+  </div>
+
+  <div id="appShell">
+    <div id="topbar">
+      <div class="brand">
+        <span class="brand-title">✈️ ABHISHEK MISHRA</span>
+        <span class="admin-badge">ADMIN</span>
+        <span class="live-pill" id="statusPill">RADAR ACTIVE</span>
+      </div>
+      <div class="controls">
+        <input type="text" id="searchInput" class="ctrl-input" placeholder="Search city, airport, flight..." />
+        <button type="button" class="btn" id="goBtn">Search</button>
+        <button type="button" class="btn" id="nearBtn">📍 Near Me</button>
+        <button type="button" class="btn" id="unitBtn">Unit: Imperial</button>
+        <button type="button" class="btn" id="milBtn">🎖️ MIL</button>
+        <button type="button" class="btn alert" id="emgBtn">🚨 7700</button>
+      </div>
+    </div>
+    <div id="skyArea">
+      <div class="sector-tag" id="sectorTag">SECTOR: GLOBAL / INDIA • CLICK ANY FLIGHT</div>
+    </div>
+  </div>
+
+  <aside id="flightDrawer">
+    <div class="drawer-head">
+      <div>
+        <div class="cs-title" id="dCallsign">FLIGHT</div>
+        <div class="airline-sub" id="dAirline">Airline • Aircraft</div>
+      </div>
+      <button type="button" class="close-x" id="closeDrawerBtn">✕</button>
+    </div>
+    <div class="route-card">
+      <div class="od-row">
+        <div class="airport-box">
+          <div class="airport-code" id="dDepCode">RNG</div>
+          <div class="airport-city" id="dDepCity">Sector</div>
+          <div class="airport-time" id="dDepTime">DEP --:--</div>
+        </div>
+        <div class="mid-flight">
+          <div class="dur-pill" id="dDuration">Live</div>
+          <div class="mid-line"></div>
+          <div class="eta-sub" id="dProgress">In Range</div>
+        </div>
+        <div class="airport-box" style="text-align:right;">
+          <div class="airport-code" id="dArrCode">HDG</div>
+          <div class="airport-city" id="dArrCity">Bearing</div>
+          <div class="airport-time" id="dArrTime">ARR --:--</div>
+        </div>
+      </div>
+    </div>
+    <div class="telemetry-grid">
+      <div class="tele-box"><div class="tele-lbl">Altitude</div><div class="tele-val" id="dAlt">-</div></div>
+      <div class="tele-box"><div class="tele-lbl">Speed</div><div class="tele-val" id="dSpd">-</div></div>
+      <div class="tele-box"><div class="tele-lbl">Heading</div><div class="tele-val" id="dHdg">-</div></div>
+    </div>
+    <div class="booking-box">
+      <div class="book-header"><span>🎫 FLIGHT BOOKING DESK</span><span style="font-size:11px; color:#8fa2c2;" id="dFareHint">Range Scan</span></div>
+      <div class="book-grid">
+        <div class="field"><label>From (Airport / City)</label><input type="text" id="bFrom" value="DEL" /></div>
+        <div class="field"><label>To (Airport / City)</label><input type="text" id="bTo" value="LKO" /></div>
+      </div>
+      <div class="book-grid">
+        <div class="field"><label>Departure Date</label><input type="date" id="bDate" /></div>
+        <div class="field"><label>Cabin Class</label><select id="bClass"><option value="Economy">Economy</option><option value="Premium Economy">Premium Economy</option><option value="Business">Business</option></select></div>
+      </div>
+      <div class="book-grid">
+        <div class="field"><label>Passengers</label><select id="bPax"><option value="1">1 Adult</option><option value="2">2 Adults</option><option value="3">3 Adults</option><option value="4">4 Adults</option></select></div>
+        <div class="field"><label>Booking Portal</label><select id="bPortal"><option value="google">Google Flights</option><option value="skyscanner">Skyscanner</option><option value="ixigo">ixigo</option></select></div>
+      </div>
+      <button type="button" class="book-submit" id="bSearchBtn">Search & Book Ticket ➔</button>
+    </div>
+  </aside>
+
+  <script src="name.js"></script>
+  <script src="typing.js"></script>
+  <script src="password.js"></script>
+  <script src="search-range.js"></script>
+  <script src="live-feed.js"></script>
+  <script src="live-map.js"></script>
+  <script>
+    window.applyAdminIdentity();
+    window.startTypewriter();
+    window.initPasswordLock(function () {
+      window.initLiveMapApp();
+    });
+  </script>
+</body>
+</html>
