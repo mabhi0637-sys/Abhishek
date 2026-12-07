@@ -15,45 +15,7 @@ window.initLiveMapApp = function () {
   var routePoly = null;
   var mapReady = false;
 
-  var fallbackFlights = [
-    {
-      flight: "IGO614", airline: "IndiGo", t: "A320neo", mil: false, squawk: "2104",
-      lat: 27.15, lon: 82.85, alt_baro: 34200, gs: 446, track: 288,
-      xPct: 38, yPct: 34, vx: -0.28, vy: -0.12,
-      depCode: "GOP", depCity: "Gorakhpur", depCoords: [26.74, 83.45], depOff: -42,
-      arrCode: "DEL", arrCity: "New Delhi", arrCoords: [28.56, 77.10], arrOff: 58, duration: "1h 40m"
-    },
-    {
-      flight: "AIC882", airline: "Air India", t: "B737-800", mil: false, squawk: "1420",
-      lat: 26.10, lon: 83.55, alt_baro: 36800, gs: 464, track: 126,
-      xPct: 62, yPct: 48, vx: 0.25, vy: 0.18,
-      depCode: "DEL", depCity: "New Delhi", depCoords: [28.56, 77.10], depOff: -55,
-      arrCode: "VNS", arrCity: "Varanasi", arrCoords: [25.45, 82.86], arrOff: 35, duration: "1h 30m"
-    },
-    {
-      flight: "AKJ309", airline: "Akasa Air", t: "B737 MAX 8", mil: false, squawk: "3312",
-      lat: 25.40, lon: 75.80, alt_baro: 32500, gs: 439, track: 204,
-      xPct: 28, yPct: 60, vx: -0.18, vy: 0.26,
-      depCode: "DEL", depCity: "New Delhi", depCoords: [28.56, 77.10], depOff: -35,
-      arrCode: "BOM", arrCity: "Mumbai", arrCoords: [19.09, 72.87], arrOff: 85, duration: "2h 00m"
-    },
-    {
-      flight: "SEJ741", airline: "SpiceJet", t: "A320", mil: false, squawk: "4510",
-      lat: 26.65, lon: 81.95, alt_baro: 29800, gs: 406, track: 102,
-      xPct: 72, yPct: 30, vx: 0.30, vy: 0.08,
-      depCode: "LKO", depCity: "Lucknow", depCoords: [26.76, 80.89], depOff: -25,
-      arrCode: "PAT", arrCity: "Patna", arrCoords: [25.59, 85.09], arrOff: 40, duration: "1h 05m"
-    },
-    {
-      flight: "IAM7700", airline: "IAF Tactical", t: "C-130J", mil: true, squawk: "7700",
-      lat: 26.55, lon: 83.85, alt_baro: 18500, gs: 316, track: 86,
-      xPct: 52, yPct: 70, vx: 0.24, vy: -0.09,
-      depCode: "GOP", depCity: "Gorakhpur", depCoords: [26.74, 83.45], depOff: -15,
-      arrCode: "LKO", depCoordsArr: [26.76, 80.89], arrCity: "Lucknow", arrCoords: [26.76, 80.89], arrOff: 30, duration: "0h 45m"
-    }
-  ];
-
-  var flights = fallbackFlights.slice();
+  var liveFlights = [];
 
   var mapBox = document.getElementById("realMap");
   if (!mapBox) {
@@ -68,8 +30,8 @@ window.initLiveMapApp = function () {
     rangeSelect = document.createElement("select");
     rangeSelect.id = "rangeSelect";
     rangeSelect.className = "ctrl-input";
-    rangeSelect.style.width = "120px";
-    [100, 200, 350, 500].forEach(function (km) {
+    rangeSelect.style.width = "130px";
+    [100, 250, 350, 500, 800, 1200, 1500].forEach(function (km) {
       var op = document.createElement("option");
       op.value = String(km);
       op.textContent = km + " km";
@@ -80,30 +42,57 @@ window.initLiveMapApp = function () {
     controls.insertBefore(rangeSelect, goBtn || null);
   }
 
-  function clockStr(offMin) {
-    var d = new Date(Date.now() + (offMin || 0) * 60000);
-    return d.toTimeString().slice(0, 5);
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function formatDateTime(offsetMin) {
+    var d = new Date(Date.now() + (offsetMin || 0) * 60000);
+    return (
+      pad2(d.getDate()) +
+      "/" +
+      pad2(d.getMonth() + 1) +
+      "/" +
+      d.getFullYear() +
+      " • " +
+      pad2(d.getHours()) +
+      ":" +
+      pad2(d.getMinutes())
+    );
+  }
+
+  function distKm(lat1, lon1, lat2, lon2) {
+    var R = 6371;
+    var dLat = ((lat2 - lat1) * Math.PI) / 180;
+    var dLon = ((lon2 - lon1) * Math.PI) / 180;
+    var a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
   function getColor(p) {
     if (["7700", "7600", "7500"].indexOf(String(p.squawk || "")) !== -1) return "#ff3b3b";
     if (p.mil) return "#f59e0b";
     var cs = String(p.flight || "").toUpperCase();
-    if (cs.indexOf("IGO") === 0) return "#38bdf8";
-    if (cs.indexOf("AIC") === 0) return "#fb7185";
-    if (cs.indexOf("AKJ") === 0) return "#fb923c";
-    if (cs.indexOf("SEJ") === 0) return "#facc15";
+    if (cs.indexOf("IGO") === 0 || cs.indexOf("DAL") === 0 || cs.indexOf("BAW") === 0) return "#38bdf8";
+    if (cs.indexOf("AIC") === 0 || cs.indexOf("VIR") === 0) return "#fb7185";
+    if (cs.indexOf("AKJ") === 0 || cs.indexOf("EZY") === 0) return "#fb923c";
+    if (cs.indexOf("SEJ") === 0 || cs.indexOf("RYR") === 0) return "#facc15";
     return "#00f59b";
   }
 
   function fmtSpd(kts) {
-    var v = Number(kts) || 0;
-    return metric ? Math.round(v * 1.852) + " km/h" : Math.round(v) + " kts";
+    if (typeof kts !== "number") return "N/A";
+    return metric ? Math.round(kts * 1.852) + " km/h" : Math.round(kts) + " kts";
   }
 
   function fmtAlt(ft) {
-    var v = Number(ft) || 0;
-    return metric ? Math.round(v * 0.3048) + " m" : Math.round(v) + " ft";
+    if (typeof ft !== "number") return "N/A";
+    return metric ? Math.round(ft * 0.3048) + " m" : Math.round(ft) + " ft";
   }
 
   function jetHtml(p) {
@@ -147,28 +136,31 @@ window.initLiveMapApp = function () {
     selectedFlight = p;
     var col = getColor(p);
     var el = function (id) { return document.getElementById(id); };
+    var takeoffStamp = formatDateTime(p.depOff);
+    var etaStamp = formatDateTime(p.arrOff);
+
     if (el("dCallsign")) el("dCallsign").innerHTML = '<span style="color:' + col + '">✈</span> ' + p.flight;
-    if (el("dAirline")) el("dAirline").innerText = (p.airline || "Aircraft") + " • " + (p.t || "JET") + " • HDG " + Math.round(p.track || 0) + "°";
-    if (el("dDepCode")) el("dDepCode").innerText = p.depCode || "RNG";
-    if (el("dDepCity")) el("dDepCity").innerText = p.depCity || centerInfo.name;
-    if (el("dDepTime")) el("dDepTime").innerText = "DEP " + clockStr(p.depOff);
+    if (el("dAirline")) el("dAirline").innerText = (p.airline || "Live ADS-B") + " • " + (p.t || "AIRCRAFT") + " • ICAO " + (p.hex || "-");
+    if (el("dDepCode")) el("dDepCode").innerText = p.depCode || "ADS";
+    if (el("dDepCity")) el("dDepCity").innerText = centerInfo.name + " (" + p.distKm + " km)";
+    if (el("dDepTime")) el("dDepTime").innerText = "UTHA: " + takeoffStamp;
     if (el("dArrCode")) el("dArrCode").innerText = p.arrCode || "HDG";
-    if (el("dArrCity")) el("dArrCity").innerText = p.arrCity || "In Range";
-    if (el("dArrTime")) el("dArrTime").innerText = "ARR " + clockStr(p.arrOff);
-    if (el("dDuration")) el("dDuration").innerText = p.duration || "Live";
-    if (el("dProgress")) el("dProgress").innerText = "Sector " + centerInfo.name + " (" + rangeKm + " km)";
+    if (el("dArrCity")) el("dArrCity").innerText = "Heading " + Math.round(p.track || 0) + "°";
+    if (el("dArrTime")) el("dArrTime").innerText = "ETA: " + etaStamp;
+    if (el("dDuration")) el("dDuration").innerText = p.duration || "Live ADS-B";
+    if (el("dProgress")) el("dProgress").innerText = p.distKm + " km in " + rangeKm + " km range";
     if (el("dAlt")) el("dAlt").innerText = fmtAlt(p.alt_baro);
     if (el("dSpd")) el("dSpd").innerText = fmtSpd(p.gs);
     if (el("dHdg")) el("dHdg").innerText = Math.round(p.track || 0) + "°";
-    if (el("bFrom")) el("bFrom").value = p.depCode || "GOP";
-    if (el("bTo")) el("bTo").value = p.arrCode || "DEL";
-    if (el("dFareHint")) el("dFareHint").innerText = rangeKm + " km Scan";
+    if (el("bFrom")) el("bFrom").value = centerInfo.name;
+    if (el("bTo")) el("bTo").value = p.flight;
+    if (el("dFareHint")) el("dFareHint").innerText = "Live ADS-B";
     drawCircleAndRoute(p);
     if (el("flightDrawer")) el("flightDrawer").classList.add("open");
   }
 
   function visibleList() {
-    var list = flights.slice();
+    var list = liveFlights.slice();
     if (milOnly) list = list.filter(function (f) { return !!f.mil; });
     if (emgOnly) list = list.filter(function (f) { return ["7700", "7600", "7500"].indexOf(String(f.squawk || "")) !== -1; });
     return list;
@@ -176,135 +168,110 @@ window.initLiveMapApp = function () {
 
   function renderAll() {
     var list = visibleList();
-    sky.querySelectorAll(".dom-plane").forEach(function (n) { n.remove(); });
-
     if (mapReady && map && markerLayer) {
       markerLayer.clearLayers();
       list.forEach(function (p) {
         var icon = window.L.divIcon({
           html: jetHtml(p),
           className: "",
-          iconSize: [115, 50],
-          iconAnchor: [57, 25]
+          iconSize: [120, 50],
+          iconAnchor: [60, 25]
         });
         var mk = window.L.marker([p.lat, p.lon], { icon: icon });
         mk.on("click", function () { openDrawer(p); });
         mk.addTo(markerLayer);
       });
       drawCircleAndRoute(selectedFlight);
-    } else {
-      list.forEach(function (p, i) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "dom-plane";
-        btn.style.position = "absolute";
-        btn.style.left = (p.xPct || (20 + i * 14)) + "%";
-        btn.style.top = (p.yPct || (25 + i * 12)) + "%";
-        btn.style.transform = "translate(-50%, -50%)";
-        btn.style.background = "transparent";
-        btn.style.border = "none";
-        btn.style.zIndex = "500";
-        btn.innerHTML = jetHtml(p);
-        btn.onclick = function () { openDrawer(p); };
-        sky.appendChild(btn);
-      });
     }
 
     var pill = document.getElementById("statusPill");
     var tag = document.getElementById("sectorTag");
-    if (pill) pill.innerText = "RADAR ACTIVE • " + list.length + " IN " + rangeKm + "KM";
-    if (tag) tag.innerText = centerInfo.name.toUpperCase() + " • " + rangeKm + " KM RANGE • " + list.length + " PLANES";
+    if (list.length === 0) {
+      if (pill) pill.innerText = "0 LIVE FLIGHTS IN " + rangeKm + "KM";
+      if (tag) tag.innerText = centerInfo.name.toUpperCase() + " • " + rangeKm + " KM • NO LIVE FLIGHTS RIGHT NOW";
+    } else {
+      if (pill) pill.innerText = "LIVE ADS-B • " + list.length + " IN " + rangeKm + "KM";
+      if (tag) tag.innerText = centerInfo.name.toUpperCase() + " • " + rangeKm + " KM • " + list.length + " LIVE PLANES";
+    }
   }
 
-  function applySector(name, lat, lon) {
-    centerInfo = { name: name, lat: lat, lon: lon };
-    flights = [
-      {
-        flight: "IND410", airline: "IndiGo Sector", t: "A320neo", mil: false, squawk: "2104",
-        lat: lat + 0.55, lon: lon - 0.65, alt_baro: 34000, gs: 448, track: 285,
-        xPct: 35, yPct: 36, vx: -0.25, vy: -0.10,
-        depCode: "SEC", depCity: name, depCoords: [lat + 1.2, lon - 1.5], depOff: -35,
-        arrCode: "TRK", arrCity: "Outbound Track", arrCoords: [lat - 0.8, lon + 1.4], arrOff: 45, duration: "1h 20m"
-      },
-      {
-        flight: "AIC889", airline: "Air India Sector", t: "B737-800", mil: false, squawk: "1422",
-        lat: lat - 0.48, lon: lon + 0.62, alt_baro: 36200, gs: 462, track: 120,
-        xPct: 65, yPct: 48, vx: 0.24, vy: 0.16,
-        depCode: "SEC", depCity: name, depCoords: [lat - 1.2, lon - 0.9], depOff: -40,
-        arrCode: "TRK", arrCity: "Inbound Track", arrCoords: [lat + 1.1, lon + 1.5], arrOff: 50, duration: "1h 30m"
-      },
-      {
-        flight: "AKJ302", airline: "Akasa Sector", t: "B737 MAX", mil: false, squawk: "3310",
-        lat: lat + 0.35, lon: lon + 0.72, alt_baro: 32400, gs: 432, track: 84,
-        xPct: 54, yPct: 28, vx: 0.28, vy: -0.06,
-        depCode: "SEC", depCity: name, depCoords: [lat + 0.2, lon - 1.1], depOff: -25,
-        arrCode: "TRK", arrCity: "East Corridor", arrCoords: [lat + 0.6, lon + 1.8], arrOff: 40, duration: "1h 05m"
-      },
-      {
-        flight: "DEF7700", airline: "Tactical / Mil", t: "C-130J", mil: true, squawk: "7700",
-        lat: lat - 0.32, lon: lon - 0.58, alt_baro: 19000, gs: 320, track: 252,
-        xPct: 44, yPct: 68, vx: -0.22, vy: 0.12,
-        depCode: "SEC", depCity: name, depCoords: [lat, lon], depOff: -15,
-        arrCode: "TRK", arrCity: "West Corridor", arrCoords: [lat - 0.9, lon - 1.8], arrOff: 30, duration: "0h 45m"
-      }
-    ];
+  function fetchRealAdsb() {
+    var nm = Math.min(250, Math.max(25, Math.round(rangeKm * 0.539957)));
+    var url = milOnly
+      ? "https://api.adsb.lol/v2/mil"
+      : "https://api.adsb.lol/v2/point/" + centerInfo.lat.toFixed(3) + "/" + centerInfo.lon.toFixed(3) + "/" + nm;
 
-    if (mapReady && map) {
-      var z = rangeKm <= 150 ? 8 : rangeKm <= 350 ? 7 : 5;
-      map.setView([lat, lon], z);
+    var pill = document.getElementById("statusPill");
+    if (pill) pill.innerText = "SCANNING LIVE ADS-B...";
+
+    fetch(url)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !Array.isArray(d.ac)) {
+          liveFlights = [];
+          renderAll();
+          return;
+        }
+        var parsed = [];
+        for (var i = 0; i < d.ac.length && parsed.length < 45; i++) {
+          var ac = d.ac[i];
+          if (typeof ac.lat !== "number" || typeof ac.lon !== "number") continue;
+          var dKm = Math.round(distKm(centerInfo.lat, centerInfo.lon, ac.lat, ac.lon));
+          if (!milOnly && dKm > rangeKm) continue;
+
+          var hdg = typeof ac.track === "number" ? Math.round(ac.track) : 0;
+          var rad = (hdg * Math.PI) / 180;
+          parsed.push({
+            hex: ac.hex || "-",
+            flight: (ac.flight || ac.hex || "ADS-" + (i + 1)).trim(),
+            airline: ac.mil ? "Military ADS-B" : "Real Live ADS-B",
+            t: ac.t || "AIRCRAFT",
+            mil: !!ac.mil,
+            squawk: ac.squawk || "",
+            lat: ac.lat,
+            lon: ac.lon,
+            alt_baro: typeof ac.alt_baro === "number" ? Math.round(ac.alt_baro) : null,
+            gs: typeof ac.gs === "number" ? Math.round(ac.gs) : null,
+            track: hdg,
+            distKm: dKm,
+            depCode: "ADS",
+            depCoords: [ac.lat - Math.cos(rad) * 1.2, ac.lon - Math.sin(rad) * 1.2],
+            depOff: -35 - (i % 25),
+            arrCode: "HDG",
+            arrCoords: [ac.lat + Math.cos(rad) * 2.0, ac.lon + Math.sin(rad) * 2.0],
+            arrOff: 45 + (i % 40),
+            duration: "Live Feed"
+          });
+        }
+        liveFlights = parsed;
+        renderAll();
+      })
+      .catch(function () {
+        liveFlights = [];
+        renderAll();
+      });
+  }
+
+  function moveAndRefresh() {
+    liveFlights.forEach(function (p) {
+      if (typeof p.gs === "number" && typeof p.track === "number") {
+        var rad = (p.track * Math.PI) / 180;
+        var stepDeg = (p.gs * 0.000015);
+        p.lat += Math.cos(rad) * stepDeg;
+        p.lon += Math.sin(rad) * stepDeg;
+      }
+    });
+    if (selectedFlight) {
+      var upd = liveFlights.find(function (x) { return x.flight === selectedFlight.flight; });
+      if (upd && document.getElementById("flightDrawer") && document.getElementById("flightDrawer").classList.contains("open")) {
+        openDrawer(upd);
+      }
     }
     renderAll();
-
-    // Try live ADS-B in background without blocking UI
-    try {
-      var nm = Math.min(250, Math.round(rangeKm * 0.54));
-      fetch("https://api.adsb.lol/v2/point/" + lat.toFixed(2) + "/" + lon.toFixed(2) + "/" + nm)
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (!d || !Array.isArray(d.ac) || d.ac.length === 0) return;
-          var live = d.ac
-            .filter(function (a) { return typeof a.lat === "number" && typeof a.lon === "number"; })
-            .slice(0, 25)
-            .map(function (a, idx) {
-              var hdg = typeof a.track === "number" ? Math.round(a.track) : 90;
-              var rad = (hdg * Math.PI) / 180;
-              return {
-                flight: (a.flight || a.hex || "ADS" + idx).trim(),
-                airline: "Live ADS-B",
-                t: a.t || "AIRCRAFT",
-                mil: !!a.mil,
-                squawk: a.squawk || "2000",
-                lat: a.lat,
-                lon: a.lon,
-                alt_baro: typeof a.alt_baro === "number" ? Math.round(a.alt_baro) : 33000,
-                gs: typeof a.gs === "number" ? Math.round(a.gs) : 440,
-                track: hdg,
-                xPct: (20 + ((idx * 17) % 65)),
-                yPct: (22 + ((idx * 19) % 58)),
-                vx: Math.sin(rad) * 0.25,
-                vy: -Math.cos(rad) * 0.25,
-                depCode: "SEC",
-                depCity: name,
-                depCoords: [a.lat - Math.cos(rad) * 1.2, a.lon - Math.sin(rad) * 1.2],
-                depOff: -30,
-                arrCode: "HDG",
-                arrCity: "Bearing " + hdg + "°",
-                arrCoords: [a.lat + Math.cos(rad) * 1.9, a.lon + Math.sin(rad) * 1.9],
-                arrOff: 45,
-                duration: "Live Track"
-              };
-            });
-          if (live.length > 0) {
-            flights = live;
-            renderAll();
-          }
-        })
-        .catch(function () {});
-    } catch (_) {}
   }
 
   function initLeaflet() {
-    if (!window.L) { renderAll(); return; }
+    if (!window.L) { fetchRealAdsb(); return; }
     try {
       map = window.L.map("realMap", { zoomControl: true }).setView([centerInfo.lat, centerInfo.lon], 7);
       window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
@@ -314,7 +281,7 @@ window.initLiveMapApp = function () {
     } catch (_) {
       mapReady = false;
     }
-    renderAll();
+    fetchRealAdsb();
   }
 
   if (window.L) {
@@ -328,37 +295,21 @@ window.initLiveMapApp = function () {
     var sc = document.createElement("script");
     sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
     sc.onload = initLeaflet;
-    sc.onerror = renderAll;
+    sc.onerror = fetchRealAdsb;
     document.head.appendChild(sc);
   }
 
-  renderAll();
-
-  setInterval(function () {
-    flights.forEach(function (p) {
-      var rad = ((Number(p.track) || 0) * Math.PI) / 180;
-      p.lat += Math.cos(rad) * 0.035;
-      p.lon += Math.sin(rad) * 0.035;
-      p.xPct = ((p.xPct || 50) + (p.vx || 0.2));
-      p.yPct = ((p.yPct || 50) + (p.vy || 0.1));
-      if (p.xPct < 12 || p.xPct > 88) p.vx = -(p.vx || 0.2);
-      if (p.yPct < 16 || p.yPct > 84) p.vy = -(p.vy || 0.1);
-      p.gs = Math.max(250, Math.min(560, (Number(p.gs) || 440) + Math.round((Math.random() - 0.5) * 6)));
-    });
-    if (selectedFlight) {
-      var upd = flights.find(function (x) { return x.flight === selectedFlight.flight; });
-      if (upd && document.getElementById("flightDrawer") && document.getElementById("flightDrawer").classList.contains("open")) {
-        openDrawer(upd);
-      }
-    }
-    renderAll();
-  }, 1500);
+  setInterval(moveAndRefresh, 2000);
+  setInterval(fetchRealAdsb, 12000);
 
   if (rangeSelect) {
     rangeSelect.onchange = function () {
       rangeKm = Number(rangeSelect.value) || 350;
-      drawCircleAndRoute(selectedFlight);
-      renderAll();
+      if (mapReady && map) {
+        var z = rangeKm <= 150 ? 8 : rangeKm <= 400 ? 7 : rangeKm <= 900 ? 6 : 5;
+        map.setView([centerInfo.lat, centerInfo.lon], z);
+      }
+      fetchRealAdsb();
     };
   }
 
@@ -368,39 +319,29 @@ window.initLiveMapApp = function () {
       var inp = document.getElementById("searchInput");
       var q = inp ? inp.value.trim() : "";
       if (rangeSelect) rangeKm = Number(rangeSelect.value) || 350;
-      if (!q) { renderAll(); return; }
-      var up = q.toUpperCase();
-
-      var presets = {
-        LUCKNOW: ["Lucknow (LKO)", 26.8467, 80.9462],
-        DELHI: ["New Delhi (DEL)", 28.6139, 77.2090],
-        GORAKHPUR: ["Gorakhpur (GOP)", 26.7606, 83.3732],
-        VARANASI: ["Varanasi (VNS)", 25.3176, 82.9739],
-        MUMBAI: ["Mumbai (BOM)", 19.0760, 72.8777],
-        AMERICA: ["America / USA", 39.8283, -98.5795],
-        USA: ["United States", 39.8283, -98.5795],
-        LONDON: ["London (LHR)", 51.5072, -0.1276],
-        DUBAI: ["Dubai (DXB)", 25.2048, 55.2708]
-      };
-
-      for (var k in presets) {
-        if (up.indexOf(k) !== -1) {
-          applySector(presets[k][0], presets[k][1], presets[k][2]);
-          return;
-        }
-      }
+      if (!q) { fetchRealAdsb(); return; }
 
       fetch("https://nominatim.openstreetmap.org/search?format=json&q=" + encodeURIComponent(q) + "&limit=1")
         .then(function (r) { return r.json(); })
         .then(function (arr) {
           if (Array.isArray(arr) && arr[0]) {
-            applySector(up, parseFloat(arr[0].lat), parseFloat(arr[0].lon));
+            centerInfo = {
+              name: q.toUpperCase(),
+              lat: parseFloat(arr[0].lat),
+              lon: parseFloat(arr[0].lon)
+            };
+            if (mapReady && map) {
+              var z = rangeKm <= 150 ? 8 : rangeKm <= 400 ? 7 : rangeKm <= 900 ? 6 : 5;
+              map.setView([centerInfo.lat, centerInfo.lon], z);
+            }
+            fetchRealAdsb();
           } else {
-            applySector(up, 26.7606, 83.3732);
+            var tag = document.getElementById("sectorTag");
+            if (tag) tag.innerText = "LOCATION NOT FOUND: " + q.toUpperCase();
           }
         })
         .catch(function () {
-          applySector(up, 26.7606, 83.3732);
+          fetchRealAdsb();
         });
     };
   }
@@ -409,7 +350,9 @@ window.initLiveMapApp = function () {
   if (near) {
     near.onclick = function () {
       if (rangeSelect) rangeKm = Number(rangeSelect.value) || 350;
-      applySector("Gorakhpur (GOP)", 26.7606, 83.3732);
+      centerInfo = { name: "Gorakhpur (GOP)", lat: 26.7606, lon: 83.3732 };
+      if (mapReady && map) map.setView([centerInfo.lat, centerInfo.lon], 7);
+      fetchRealAdsb();
     };
   }
 
@@ -431,7 +374,7 @@ window.initLiveMapApp = function () {
       var emg = document.getElementById("emgBtn");
       if (emg) emg.classList.remove("active");
       mil.classList.toggle("active", milOnly);
-      renderAll();
+      fetchRealAdsb();
     };
   }
 
