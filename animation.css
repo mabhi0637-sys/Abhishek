@@ -1,0 +1,17 @@
+@keyframes glowFlow {
+  0% { background-position: 0% center; }
+  100% { background-position: 250% center; }
+}
+.admin-hero { animation: glowFlow 3.5s linear infinite; }
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+.cursor { animation: blink 0.8s infinite; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+}
+.shake { animation: shake 0.35s ease; border-color: #ef4444 !important; }
