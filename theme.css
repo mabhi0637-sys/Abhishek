@@ -1,0 +1,120 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%; width: 100%;
+  background: #060b16; color: #e6edf7;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+#lockScreen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: radial-gradient(circle at top, #111d38 0%, #050914 75%);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.lock-card {
+  width: 100%; max-width: 460px; background: #0d1629;
+  border: 1px solid #263b63; border-radius: 16px; padding: 26px 24px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75); text-align: center;
+}
+.admin-hero {
+  font-size: 25px; font-weight: 900; letter-spacing: 1.5px;
+  background: linear-gradient(90deg, #00f59b, #38bdf8, #f59e0b, #00f59b);
+  background-size: 250% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.admin-tag {
+  display: inline-block; background: linear-gradient(135deg, #f59e0b, #ef4444);
+  color: #070d19; font-size: 10px; font-weight: 900;
+  padding: 3px 10px; border-radius: 999px; letter-spacing: 1px; margin-bottom: 16px;
+}
+.type-box {
+  min-height: 84px; background: #080e1c; border: 1px solid #1e3154;
+  border-radius: 10px; padding: 12px 14px; font-family: monospace;
+  font-size: 13px; line-height: 1.6; color: #93c5fd; text-align: left; margin-bottom: 16px;
+}
+.cursor {
+  display: inline-block; width: 8px; height: 14px;
+  background: #00f59b; margin-left: 3px; vertical-align: middle;
+}
+.pass-row { display: flex; gap: 8px; }
+.pass-input {
+  flex: 1; background: #070d19; color: #fff; border: 1px solid #2c436e;
+  border-radius: 9px; padding: 10px 12px; font-size: 14px; outline: none;
+}
+.unlock-btn {
+  background: linear-gradient(135deg, #00f59b, #38bdf8); color: #050b14;
+  border: none; border-radius: 9px; padding: 10px 16px; font-size: 13px; font-weight: 900; cursor: pointer;
+}
+.err-msg { margin-top: 10px; min-height: 18px; font-size: 12px; font-weight: 700; color: #f87171; }
+#appShell { display: none; height: 100%; width: 100%; flex-direction: column; }
+#topbar {
+  min-height: 52px; padding: 8px 14px; background: #0d1628;
+  border-bottom: 1px solid #223558; display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center; justify-content: space-between; z-index: 1200;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.brand-title {
+  font-weight: 900; font-size: 15px;
+  background: linear-gradient(90deg, #00f59b, #38bdf8, #f59e0b);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.admin-badge {
+  background: linear-gradient(135deg, #f59e0b, #ef4444); color: #070c17;
+  font-weight: 900; font-size: 10px; padding: 3px 8px; border-radius: 999px;
+}
+.live-pill {
+  background: rgba(0,245,155,0.14); border: 1px solid rgba(0,245,155,0.45);
+  color: #00f59b; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; font-family: monospace;
+}
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ctrl-input { background: #070c17; color: #fff; border: 1px solid #223558; border-radius: 7px; padding: 6px 10px; font-size: 12px; width: 165px; }
+.btn { background: #14223d; color: #e6edf7; border: 1px solid #223558; border-radius: 7px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn.active { background: rgba(56,189,248,0.22); border-color: #38bdf8; color: #7dd3fc; }
+.btn.alert.active { background: rgba(239,68,68,0.22); border-color: #f87171; color: #fca5a5; }
+#skyArea { position: relative; flex: 1; width: 100%; background: #071122; overflow: hidden; }
+#realMap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.sector-tag {
+  position: absolute; left: 14px; top: 12px; background: rgba(13,22,40,0.92);
+  border: 1px solid #263b63; border-radius: 8px; padding: 7px 12px;
+  font-family: monospace; font-size: 12px; color: #93c5fd; z-index: 800;
+}
+.jet-node { display: flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none; }
+.jet-body {
+  width: 34px; height: 34px; border-radius: 50%; background: rgba(7,13,25,0.88);
+  border: 1.5px solid #00f59b; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.65);
+}
+.jet-svg { width: 22px; height: 22px; display: block; transition: transform 0.35s linear; }
+.jet-tag {
+  margin-top: 2px; background: rgba(7,13,25,0.92); border: 1px solid rgba(148,163,184,0.35);
+  border-radius: 5px; padding: 1px 6px; font-family: monospace; font-size: 10px; font-weight: 800; color: #f8fafc; white-space: nowrap;
+}
+#flightDrawer {
+  display: none; position: fixed; right: 14px; top: 66px; width: 94vw; max-width: 400px;
+  max-height: calc(100vh - 82px); overflow-y: auto; background: rgba(13,22,40,0.98);
+  border: 1px solid #38bdf8; border-radius: 14px; padding: 16px; z-index: 2000;
+}
+#flightDrawer.open { display: block; }
+.drawer-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #223558; padding-bottom: 10px; margin-bottom: 12px; }
+.cs-title { font-size: 17px; font-weight: 800; color: #fff; }
+.airline-sub { font-size: 12px; color: #8fa2c2; margin-top: 2px; }
+.close-x { background: #14223d; color: #fff; border: 1px solid #223558; border-radius: 7px; padding: 4px 10px; cursor: pointer; font-weight: 700; }
+.route-card { background: #14223d; border: 1px solid #223558; border-radius: 11px; padding: 12px; margin-bottom: 12px; }
+.od-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.airport-box { flex: 1; }
+.airport-code { font-size: 18px; font-weight: 900; color: #00f59b; font-family: monospace; }
+.airport-city { font-size: 11px; color: #8fa2c2; margin-top: 1px; }
+.airport-time { font-size: 12px; font-weight: 700; color: #fff; margin-top: 4px; font-family: monospace; }
+.mid-flight { text-align: center; flex: 1; }
+.dur-pill { display: inline-block; background: rgba(56,189,248,0.16); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; font-family: monospace; }
+.mid-line { height: 1px; background: #223558; margin: 7px 0; }
+.eta-sub { font-size: 11px; color: #8fa2c2; font-family: monospace; }
+.telemetry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.tele-box { background: #14223d; border: 1px solid #223558; border-radius: 9px; padding: 8px; text-align: center; }
+.tele-lbl { font-size: 10px; color: #8fa2c2; text-transform: uppercase; }
+.tele-val { font-size: 13px; font-weight: 800; color: #fff; margin-top: 3px; font-family: monospace; }
+.booking-box { background: #0d172b; border: 1px solid rgba(0,245,155,0.45); border-radius: 12px; padding: 12px; }
+.book-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; font-weight: 800; color: #00f59b; }
+.book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.field label { display: block; font-size: 10px; color: #8fa2c2; margin-bottom: 3px; }
+.field input, .field select { width: 100%; background: #070c17; color: #fff; border: 1px solid #223558; border-radius: 7px; padding: 6px 8px; font-size: 12px; }
+.book-submit { width: 100%; margin-top: 4px; background: linear-gradient(135deg, #00f59b, #38bdf8); color: #06101c; border: none; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 900; cursor: pointer; }
